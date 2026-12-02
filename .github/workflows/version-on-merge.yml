@@ -1,0 +1,46 @@
+name: Version on merge
+
+# After a PR is merged into main:
+#   - normal PR  -> VersionRevision in Descriptor/OMG.xml is incremented
+#   - release PR (changed a <Version*> tag itself) -> the version is kept,
+#     the commit is tagged with it and a GitHub Release is created.
+# See .github/scripts/version-on-merge.sh and CONTRIBUTING.md ("Versioning").
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          # If main is protected against direct pushes, add a secret
+          # VERSION_BOT_TOKEN for an identity that may bypass the protection.
+          token: ${{ secrets.VERSION_BOT_TOKEN || github.token }}
+
+      - name: Fetch PR head
+        run: git fetch --quiet origin "refs/pull/${{ github.event.pull_request.number }}/head"
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Bump revision or tag release
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          GH_TOKEN: ${{ secrets.VERSION_BOT_TOKEN || github.token }}
+        run: bash .github/scripts/version-on-merge.sh
