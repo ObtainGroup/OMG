@@ -64,6 +64,25 @@ environment. The licence permits this at no cost — see [LICENSING.md](LICENSIN
   flow, or any published data entity or service contract — those need an
   upgrade note.
 
+## Versioning
+
+The model version lives in `Descriptor/OMG.xml` as
+`Major.Minor.Build.Revision` (for example `1.0.21.4`). It is maintained by the
+[Version on merge](.github/workflows/version-on-merge.yml) workflow when a pull
+request is merged into `main`:
+
+- **Normal pull requests** should not touch the `<Version…>` tags. After the
+  merge, `VersionRevision` is increased by one automatically
+  (`1.0.21.4` → `1.0.21.5`).
+- **Release pull requests** set the new public version explicitly, for example
+  `1.0.22.0`. The workflow keeps that exact version, tags the commit `1.0.22.0`
+  and creates a GitHub Release with generated notes. The next normal merge
+  continues from there (`1.0.22.1`). A release version must be higher than
+  the current version and any earlier release tag, or the workflow fails.
+
+If a release pull request conflicts on the version lines, keep the release
+version when you resolve the conflict.
+
 ## Backward compatibility
 
 OMG runs in customer production environments. Assume every table field, entity,
