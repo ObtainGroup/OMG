@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>OMGUploadSingleOutboundMessageContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Data contract class for uploading a single file into OMGOutboundMessageTable
+/// </summary>
+[DataContract, SysOperationContractProcessing(classStr(OMGUploadSingleOutboundMessageUI))]
+public class OMGUploadSingleOutboundMessageContract extends SysOperationDataContractBase implements SysOperationValidatable
+{
+    private System.IO.Stream    fileStream;
+    private Filename            fileName;
+    private OMGBase64Encode     base64Encode;
+    private OMGCodePage         codePage;
+    private OMGMessageTypeId    messageTypeId;
+    private OMGMessageGUID      messageGUID;
+    private OMGMessageName      messageName;
+    private OMGTargetDirectory  targetDirectory;
+    private FilenameType        filenameType;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmFileStream</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the uploaded file stream
+    /// </summary>
+    /// <param name = "_fileStream">The file stream [optional]</param>
+    /// <returns>The file stream</returns>
+    public System.IO.Stream parmFileStream(System.IO.Stream _fileStream = fileStream)
+    {
+        fileStream = _fileStream;
+
+        return fileStream;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the name of the uploaded file
+    /// </summary>
+    /// <param name = "_fileName">The file name [optional]</param>
+    /// <returns>The file name</returns>
+    public Filename parmFileName(Filename _fileName = fileName)
+    {
+        fileName = _fileName;
+
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMessageGUID</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the GUID of the existing message when overwriting
+    /// </summary>
+    /// <param name = "_messageGUID">The message GUID [optional]</param>
+    /// <returns>The message GUID. Empty when a new message is created</returns>
+    public OMGMessageGUID parmMessageGUID(OMGMessageGUID _messageGUID = messageGUID)
+    {
+        messageGUID = _messageGUID;
+
+        return messageGUID;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMessageTypeId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the message type
+    /// </summary>
+    /// <param name = "_messageTypeId">The message type [optional]</param>
+    /// <returns>The message type</returns>
+    [DataMember, SysOperationDisplayOrder('1')]
+    public OMGMessageTypeId parmMessageTypeId(OMGMessageTypeId _messageTypeId = messageTypeId)
+    {
+        messageTypeId = _messageTypeId;
+
+        return messageTypeId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCodePage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the code page used to read the file as text
+    /// </summary>
+    /// <param name = "_codePage">The code page [optional]</param>
+    /// <returns>The code page</returns>
+    [DataMember, SysOperationDisplayOrder('2')]
+    public OMGCodePage parmCodePage(OMGCodePage _codePage = codePage)
+    {
+        codePage = _codePage;
+
+        return codePage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBase64Encode</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets whether the file is stored Base64 encoded
+    /// </summary>
+    /// <param name = "_base64Encode">Store the file Base64 encoded [optional]</param>
+    /// <returns>Yes if the file is stored Base64 encoded</returns>
+    [DataMember, SysOperationDisplayOrder('3')]
+    public OMGBase64Encode parmBase64Encode(OMGBase64Encode _base64Encode = base64Encode)
+    {
+        base64Encode = _base64Encode;
+
+        return base64Encode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMessageName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the message name
+    /// </summary>
+    /// <param name = "_messageName">The message name [optional]</param>
+    /// <returns>The message name</returns>
+    [DataMember, SysOperationDisplayOrder('4')]
+    public OMGMessageName parmMessageName(OMGMessageName _messageName = messageName)
+    {
+        messageName = _messageName;
+
+        return messageName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTargetDirectory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the target directory
+    /// </summary>
+    /// <param name = "_targetDirectory">The target directory [optional]</param>
+    /// <returns>The target directory</returns>
+    [DataMember, SysOperationDisplayOrder('5')]
+    public OMGTargetDirectory parmTargetDirectory(OMGTargetDirectory _targetDirectory = targetDirectory)
+    {
+        targetDirectory = _targetDirectory;
+
+        return targetDirectory;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFilenameType</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the file type. If empty the file type of the outbound transport is used
+    /// </summary>
+    /// <param name = "_filenameType">The file type [optional]</param>
+    /// <returns>The file type</returns>
+    [DataMember, SysOperationDisplayOrder('6')]
+    public FilenameType parmFilenameType(FilenameType _filenameType = filenameType)
+    {
+        filenameType = _filenameType;
+
+        return filenameType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getAvailableFileTypes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns the file extensions accepted by the upload control
+    /// </summary>
+    /// <returns>Comma separated list of file extensions, for example '.txt,.csv'. Empty means all files</returns>
+    public str getAvailableFileTypes()
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isOverwrite</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks whether an existing message is being overwritten
+    /// </summary>
+    /// <returns>True when an existing message is overwritten, false when a new message is created</returns>
+    public boolean isOverwrite()
+    {
+        return messageGUID != emptyGuid();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Validates the parameters
+    /// </summary>
+    /// <returns>True if the parameters are valid</returns>
+    public boolean validate()
+    {
+        boolean ret = true;
+
+        if (!this.parmMessageTypeId())
+        {
+            ret = checkFailed("@OMG:MessageTypeMissing");
+        }
+
+        if (!this.parmMessageName())
+        {
+            ret = checkFailed("@OMG:MessageNameMissing");
+        }
+
+        if (this.parmBase64Encode() == NoYes::No && !this.parmCodePage())
+        {
+            ret = checkFailed("@OMG:CodePageMissing");
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

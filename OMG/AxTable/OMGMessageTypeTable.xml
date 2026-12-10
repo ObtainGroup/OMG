@@ -161,6 +161,80 @@ public class OMGMessageTypeTable extends common
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>getOutboundParameterContract</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the deserialized outbound transport parameter contract of a message type
+    /// </summary>
+    /// <param name = "_messageTypeId">The message type</param>
+    /// <returns>The parameter contract, or null if the message type has no outbound transport</returns>
+    public static Object getOutboundParameterContract(OMGMessageTypeId   _messageTypeId)
+    {
+        Object                  parameterContract;
+        OMGMessageTypeTable     messageTypeTable = OMGMessageTypeTable::find(_messageTypeId);
+
+        if (messageTypeTable && messageTypeTable.OutboundMessageTransportClass)
+        {
+            parameterContract = OMGMessageTypeTable::getDeserializedParameterContract(className2Id(messageTypeTable.OutboundMessageTransportClass),
+                                                                                      messageTypeTable.OutboundSerializedParameterContract);
+        }
+
+        return parameterContract;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getOutboundCodePage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the code page from the outbound transport parameters of a message type
+    /// </summary>
+    /// <param name = "_messageTypeId">The message type</param>
+    /// <returns>The code page, or empty if the outbound transport has no code page parameter</returns>
+    public static OMGCodePage getOutboundCodePage(OMGMessageTypeId   _messageTypeId)
+    {
+        OMGCodePage             codePage;
+        Object                  parameterContract = OMGMessageTypeTable::getOutboundParameterContract(_messageTypeId);
+        OMGDataContract_Azure   azureContract;
+
+        if (parameterContract is OMGDataContract_Azure)
+        {
+            azureContract   = parameterContract as OMGDataContract_Azure;
+            codePage        = azureContract.parmCodePage();
+        }
+
+        return codePage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getOutboundFileType</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the file type from the outbound transport parameters of a message type
+    /// </summary>
+    /// <param name = "_messageTypeId">The message type</param>
+    /// <returns>The file type, for example '.xml', or empty if the outbound transport has no file type parameter</returns>
+    public static FilenameType getOutboundFileType(OMGMessageTypeId   _messageTypeId)
+    {
+        FilenameType                    filenameType;
+        Object                          parameterContract = OMGMessageTypeTable::getOutboundParameterContract(_messageTypeId);
+        OMGOutboundDataContract_Azure   azureContract;
+
+        if (parameterContract is OMGOutboundDataContract_Azure)
+        {
+            azureContract   = parameterContract as OMGOutboundDataContract_Azure;
+            filenameType    = azureContract.parmFileType();
+        }
+
+        return filenameType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>modifiedField</Name>
 				<Source><![CDATA[
     /// <summary>

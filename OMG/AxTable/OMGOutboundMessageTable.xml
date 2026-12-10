@@ -129,6 +129,8 @@ public class OMGOutboundMessageTable extends common
     /// <param name = "_company">The company the message should be processed in</param>
     /// <param name = "_messageGuid">The message GUIS</param>
     /// <param name = "_sourceDateTime">The source date/time</param>
+    /// <param name = "_targetDirectory">The target directory [optional]</param>
+    /// <param name = "_filenameType">The file type. If empty the file type of the outbound transport is used [optional]</param>
     /// <returns>The created record</returns>    
     public static OMGOutboundMessageTable createOutboundMessage(OMGMessageName      _messageName,
                                                                 OMGMessageTypeId    _messageTypeId,
@@ -136,7 +138,9 @@ public class OMGOutboundMessageTable extends common
                                                                 NoYesId             _base64Encoded  = NoYes::No,
                                                                 DataAreaId          _company        = curExt(),
                                                                 OMGMessageGUID      _messageGuid    = newGuid(),
-                                                                OMGSourceDateTime   _sourceDateTime = DateTimeUtil::getSystemDateTime())
+                                                                OMGSourceDateTime   _sourceDateTime = DateTimeUtil::getSystemDateTime(),
+                                                                OMGTargetDirectory  _targetDirectory = '',
+                                                                FilenameType        _filenameType   = '')
     {
         OMGOutboundMessageTable     outboundMessageTable;
         ;
@@ -151,6 +155,8 @@ public class OMGOutboundMessageTable extends common
         outboundMessageTable.SourceCompany  = _company;
         outboundMessageTable.MessageGUID    = _messageGUID;        
         outboundMessageTable.SourceDateTime = _sourceDateTime;
+        outboundMessageTable.TargetDirectory = _targetDirectory;
+        outboundMessageTable.FilenameType   = _filenameType;
         outboundMessageTable.insert();
 
         return outboundMessageTable;

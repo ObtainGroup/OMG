@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>OMGUploadSingleOutboundMessageUI</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// UI builder for uploading a single file into OMGOutboundMessageTable
+/// </summary>
+public class OMGUploadSingleOutboundMessageUI extends SysOperationAutomaticUIBuilder
+{
+    private const str OkButtonName      = 'CommandButton';
+    private const str FileUploadName    = 'FileUpload';
+
+    private DialogField     dialogCodePage;
+    private DialogField     dialogMessageTypeId;
+    private DialogField     dialogMessageName;
+    private DialogField     dialogTargetDirectory;
+    private DialogField     dialogFilenameType;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>build</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Builds the dialog and adds the file upload control
+    /// </summary>
+    public void build()
+    {
+        FormBuildControl                        formBuildControl;
+        FileUploadBuild                         dialogFileUpload;
+        Dialog                                  dialogLocal;
+        OMGUploadSingleOutboundMessageContract  dataContract;
+
+        super();
+
+        dialogLocal         = dialog as Dialog;
+        dataContract        = this.dataContractObject() as OMGUploadSingleOutboundMessageContract;
+
+        formBuildControl    = dialogLocal.curFormGroup(dialogLocal.mainFormGroup());
+        dialogFileUpload    = formBuildControl.addControlEx(classStr(FileUpload), FileUploadName);
+
+        dialogFileUpload.style(FileUploadStyle::MinimalWithFilename);
+        dialogFileUpload.fileTypesAccepted(dataContract.getAvailableFileTypes());
+        dialogFileUpload.baseFileUploadStrategyClassName(classStr(FileUploadTemporaryStorageStrategy));
+        dialogFileUpload.fileNameLabel("@OMG:SelectFile");
+
+        dialogCodePage          = this.bindInfo().getDialogField(dataContract, methodStr(OMGUploadSingleOutboundMessageContract, parmCodePage));
+        dialogMessageTypeId     = this.bindInfo().getDialogField(dataContract, methodStr(OMGUploadSingleOutboundMessageContract, parmMessageTypeId));
+        dialogMessageName       = this.bindInfo().getDialogField(dataContract, methodStr(OMGUploadSingleOutboundMessageContract, parmMessageName));
+        dialogTargetDirectory   = this.bindInfo().getDialogField(dataContract, methodStr(OMGUploadSingleOutboundMessageContract, parmTargetDirectory));
+        dialogFilenameType      = this.bindInfo().getDialogField(dataContract, methodStr(OMGUploadSingleOutboundMessageContract, parmFilenameType));
+
+        if (dialogMessageTypeId)
+        {
+            dialogMessageTypeId.registerOverrideMethod(methodStr(FormStringControl, modified),
+                                                       methodStr(OMGUploadSingleOutboundMessageUI, messageTypeIdModified),
+                                                       this);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postBuild</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Disables the fields that identify the message when an existing message is overwritten
+    /// </summary>
+    public void postBuild()
+    {
+        OMGUploadSingleOutboundMessageContract dataContract = this.dataContractObject() as OMGUploadSingleOutboundMessageContract;
+
+        super();
+
+        if (dataContract.isOverwrite())
+        {
+            this.disableDialogField(dialogMessageTypeId);
+            this.disableDialogField(dialogMessageName);
+            this.disableDialogField(dialogTargetDirectory);
+            this.disableDialogField(dialogFilenameType);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>disableDialogField</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Disables a dialog field if it exists
+    /// </summary>
+    /// <param name = "_dialogField">The dialog field</param>
+    private void disableDialogField(DialogField _dialogField)
+    {
+        if (_dialogField)
+        {
+            _dialogField.enabled(false);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postRun</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Subscribes to the upload events and disables OK until a file is uploaded
+    /// </summary>
+    public void postRun()
+    {
+        FormRun formRun;
+
+        super();
+
+        formRun = this.dialog().dialogForm().formRun();
+
+        this.dialogEventsSubscribe(formRun);
+        this.setDialogOkButtonEnabled(formRun, false);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dialogEventsSubscribe</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Subscribes to the events of the file upload control
+    /// </summary>
+    /// <param name = "_formRun">The dialog form</param>
+    private void dialogEventsSubscribe(FormRun _formRun)
+    {
+        FileUpload fileUpload = _formRun.control(_formRun.controlId(FileUploadName));
+
+        fileUpload.notifyUploadCompleted        += eventhandler(this.uploadCompleted);
+        fileUpload.notifyUploadAttemptStarted   += eventhandler(this.uploadStarted);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>uploadCompleted</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores the uploaded file on the contract and enables OK.
+    /// When a new message is created, an empty message name and file type are filled from the file name.
+    /// </summary>
+    protected void uploadCompleted()
+    {
+        FormRun                                 formRun         = this.dialog().dialogForm().formRun();
+        FileUpload                              fileUpload      = formRun.control(formRun.controlId(FileUploadName));
+        OMGUploadSingleOutboundMessageContract  dataContract    = this.dataContractObject() as OMGUploadSingleOutboundMessageContract;
+        System.IO.Stream                        fileStream;
+        str                                     nameWithoutExtension;
+        str                                     extension;
+
+        if (!fileUpload)
+        {
+            throw error(Error::wrongUseOfFunction(funcName()));
+        }
+
+        fileStream = fileUpload.getUploadedFile(true);
+
+        if (fileStream)
+        {
+            dataContract.parmFileName(fileUpload.fileName());
+            dataContract.parmFileStream(fileStream);
+
+            if (!dataContract.isOverwrite())
+            {
+                [nameWithoutExtension, extension] = OMGMessageHelper::splitFileName(fileUpload.fileName());
+
+                if (dialogMessageName && !dialogMessageName.value())
+                {
+                    dialogMessageName.value(nameWithoutExtension);
+                }
+
+                if (dialogFilenameType && !dialogFilenameType.value())
+                {
+                    dialogFilenameType.value(extension);
+                }
+            }
+
+            this.setDialogOkButtonEnabled(formRun, true);
+        }
+        else
+        {
+            error("@OMG:FileNotOploadedCorrectly");
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>uploadStarted</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Disables OK while a file is being uploaded
+    /// </summary>
+    private void uploadStarted()
+    {
+        FormRun formRun = this.dialog().dialogForm().formRun();
+
+        this.setDialogOkButtonEnabled(formRun, false);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setDialogOkButtonEnabled</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Enables or disables the OK button
+    /// </summary>
+    /// <param name = "_formRun">The dialog form</param>
+    /// <param name = "_enabled">Should the button be enabled</param>
+    protected void setDialogOkButtonEnabled(FormRun   _formRun,
+                                            boolean   _enabled)
+    {
+        FormControl okButtonControl = _formRun.control(_formRun.controlId(OkButtonName));
+
+        if (okButtonControl)
+        {
+            okButtonControl.enabled(_enabled);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>messageTypeIdModified</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the code page from the outbound transport parameters of the selected message type
+    /// </summary>
+    /// <param name = "_formStringControl">The message type control</param>
+    /// <returns>True if the modification is accepted</returns>
+    public boolean messageTypeIdModified(FormStringControl _formStringControl)
+    {
+        boolean ret = _formStringControl.modified();
+
+        if (dialogCodePage)
+        {
+            dialogCodePage.value(OMGMessageTypeTable::getOutboundCodePage(_formStringControl.text()));
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

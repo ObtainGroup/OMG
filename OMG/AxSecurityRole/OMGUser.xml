@@ -25,6 +25,9 @@
 		<AxSecurityDutyReference>
 			<Name>OMGUploadSingleMessageNew</Name>
 		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>OMGUploadSingleOutboundMessageNew</Name>
+		</AxSecurityDutyReference>
 	</Duties>
 	<Privileges />
 	<SubRoles />

@@ -31,6 +31,12 @@
 		<AxSecurityDutyReference>
 			<Name>OMGUploadSingleMessageOverwrite</Name>
 		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>OMGUploadSingleOutboundMessageNew</Name>
+		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>OMGUploadSingleOutboundMessageOverwrite</Name>
+		</AxSecurityDutyReference>
 	</Duties>
 	<Privileges />
 	<SubRoles />

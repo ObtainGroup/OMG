@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>OMGUploadSingleOutboundMessageService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Service class for manually uploading a single outbound message
+/// </summary>
+public class OMGUploadSingleOutboundMessageService extends SysOperationServiceBase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>process</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates a new outbound message from the uploaded file, or overwrites the content of an existing one.
+    /// New messages get status Ready. When overwriting, the status of the message is not changed.
+    /// </summary>
+    /// <param name = "_dataContract">Data contract holding the parameters and the file stream</param>
+    public void process(OMGUploadSingleOutboundMessageContract _dataContract)
+    {
+        OMGMessage              message;
+        OMGOutboundMessageTable outboundMessageTable;
+
+        message = OMGMessageHelper::streamToMessage(_dataContract.parmFileStream(),
+                                                    _dataContract.parmBase64Encode(),
+                                                    _dataContract.parmCodePage());
+
+        if (!message)
+        {
+            throw error("@OMG:FileNotOploadedCorrectly");
+        }
+
+        ttsbegin;
+
+        if (_dataContract.isOverwrite())
+        {
+            outboundMessageTable = OMGOutboundMessageTable::find(_dataContract.parmMessageGUID(), true);
+
+            if (!outboundMessageTable)
+            {
+                throw error(Error::missingRecord(funcName()));
+            }
+
+            outboundMessageTable.Message        = message;
+            outboundMessageTable.Base64Encoded  = _dataContract.parmBase64Encode();
+            outboundMessageTable.update();
+
+            info(strFmt("@OMG:MessageUpdated", outboundMessageTable.MessageGUID));
+        }
+        else
+        {
+            outboundMessageTable = OMGOutboundMessageTable::createOutboundMessage(_dataContract.parmMessageName(),
+                                                                                  _dataContract.parmMessageTypeId(),
+                                                                                  message,
+                                                                                  _dataContract.parmBase64Encode(),
+                                                                                  curExt(),
+                                                                                  newGuid(),
+                                                                                  DateTimeUtil::getSystemDateTime(),
+                                                                                  _dataContract.parmTargetDirectory(),
+                                                                                  _dataContract.parmFilenameType());
+
+            info(strFmt("@OMG:OutboundMessageCreated", outboundMessageTable.MessageName));
+        }
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

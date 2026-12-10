@@ -217,39 +217,48 @@ class OMGFeatures
 				<Name>downloadMessage</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Downloads a message
+    /// Downloads an inbound message
     /// </summary>
     /// <param name = "_inboundMessageTable">The inbound message in question</param>
+    /// <remarks>
+    /// Base64 encoded messages are downloaded as their original bytes, so binary content such as zip files is kept intact.
+    /// </remarks>
     public static void downloadMessage(OMGInboundMessageTable   _inboundMessageTable)
     {
-        System.Byte[]           data;
-        System.Text.Encoding    encoding;
-        str                     decodedMessage;
-        System.Byte[]           byteArray;
-        OMGCodePage             codePage;
-        ;
+        OMGMessageHelper::sendMessageToUser(_inboundMessageTable.Message,
+                                            _inboundMessageTable.Base64Encoded,
+                                            OMGMessageTypeTable::getInboundCodePage(_inboundMessageTable.MessageTypeId),
+                                            _inboundMessageTable.MessageName);
+    }
 
-        codePage    = OMGMessageTypeTable::getInboundCodePage(_inboundMessageTable.MessageTypeId);
+]]></Source>
+			</Method>
+			<Method>
+				<Name>downloadOutboundMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Downloads an outbound message
+    /// </summary>
+    /// <param name = "_outboundMessageTable">The outbound message in question</param>
+    /// <remarks>
+    /// The file is encoded the same way the outbound transports write it: Base64 encoded messages as their original bytes,
+    /// text messages using the code page of the outbound transport. The file extension is taken from the message,
+    /// or from the outbound transport parameters if the message has none.
+    /// </remarks>
+    public static void downloadOutboundMessage(OMGOutboundMessageTable  _outboundMessageTable)
+    {
+        Filename        fileName        = _outboundMessageTable.MessageName ? _outboundMessageTable.MessageName : guid2Str(_outboundMessageTable.MessageGUID);
+        FilenameType    filenameType    = _outboundMessageTable.FilenameType;
 
-        encoding    = System.Text.Encoding::GetEncoding(str2Int(codePage));
-
-        if (_inboundMessageTable.Base64Encoded == NoYes::Yes)
+        if (!filenameType)
         {
-            data            = System.Convert::FromBase64String(_inboundMessageTable.Message);
-            decodedMessage  = encoding.GetString(data);
+            filenameType = OMGMessageTypeTable::getOutboundFileType(_outboundMessageTable.MessageTypeId);
         }
-        else
-        {
-            decodedMessage  = _inboundMessageTable.Message;
-        }
-                
-        byteArray       = encoding.GetBytes(decodedMessage);
 
-        using(System.IO.MemoryStream memoryStream = new System.IO.MemoryStream(byteArray))
-        {
-            //send the file to the user
-            File::SendFileToUser(memoryStream, _inboundMessageTable.MessageName);
-        }
+        OMGMessageHelper::sendMessageToUser(_outboundMessageTable.Message,
+                                            _outboundMessageTable.Base64Encoded,
+                                            OMGMessageTypeTable::getOutboundCodePage(_outboundMessageTable.MessageTypeId),
+                                            OMGMessageHelper::ensureFileExtension(fileName, filenameType));
     }
 
 ]]></Source>
