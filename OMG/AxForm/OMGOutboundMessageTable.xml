@@ -13,7 +13,39 @@ public class OMGOutboundMessageTable extends FormRun
 ]]></Source>
 			</Method>
 		</Methods>
-		<DataSources xmlns="" />
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>OMGOutboundMessageMetadata</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Only user-defined metadata can be edited or deleted. System metadata (e.g. OMG-MessageGUID) is read-only.
+        /// Users with view access only (e.g. the OMGUser role) cannot edit metadata at all, as enforced by security.
+        /// </summary>
+        /// <returns>The result of the super call</returns>
+        public int active()
+        {
+            int     ret;
+            boolean isUserDefined;
+
+            ret = super();
+
+            isUserDefined = OMGOutboundMessageMetadata.IsSystem == NoYes::No;
+
+            OMGOutboundMessageMetadata_ds.allowEdit(isUserDefined);
+            OMGOutboundMessageMetadata_ds.allowDelete(isUserDefined);
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
 		<DataControls xmlns="">
 			<Control>
 				<Name>Download</Name>
@@ -111,6 +143,9 @@ public class OMGOutboundMessageTable extends FormRun
 			<Fields>
 				<AxFormDataSourceField>
 					<DataField>DataAreaId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>IsSystem</DataField>
 				</AxFormDataSourceField>
 				<AxFormDataSourceField>
 					<DataField>MessageGUID</DataField>
@@ -409,6 +444,49 @@ public class OMGOutboundMessageTable extends FormRun
 							i:nil="true" />
 						<Controls>
 							<AxFormControl xmlns=""
+								i:type="AxFormActionPaneControl">
+								<Name>MetadataActionPane</Name>
+								<Type>ActionPane</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormButtonGroupControl">
+										<Name>MetadataButtonGroup</Name>
+										<Type>ButtonGroup</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormCommandButtonControl">
+												<Name>MetadataNew</Name>
+												<Type>CommandButton</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<ButtonDisplay>TextWithImageLeft</ButtonDisplay>
+												<Command>New</Command>
+												<NormalImage>New</NormalImage>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormCommandButtonControl">
+												<Name>MetadataDelete</Name>
+												<Type>CommandButton</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<ButtonDisplay>TextWithImageLeft</ButtonDisplay>
+												<Command>DeleteRecord</Command>
+												<NeedsRecord>Yes</NeedsRecord>
+												<NormalImage>Delete</NormalImage>
+											</AxFormControl>
+										</Controls>
+										<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+										<DataSource>OMGOutboundMessageMetadata</DataSource>
+									</AxFormControl>
+								</Controls>
+								<DataSource>OMGOutboundMessageMetadata</DataSource>
+								<Style>Strip</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
 								i:type="AxFormGridControl">
 								<Name>MetadataGrid</Name>
 								<Type>Grid</Type>
@@ -431,6 +509,15 @@ public class OMGOutboundMessageTable extends FormRun
 										<FormControlExtension
 											i:nil="true" />
 										<DataField>MetadataValue</DataField>
+										<DataSource>OMGOutboundMessageMetadata</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormCheckBoxControl">
+										<Name>OMGOutboundMessageMetadata_IsSystem</Name>
+										<Type>CheckBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>IsSystem</DataField>
 										<DataSource>OMGOutboundMessageMetadata</DataSource>
 									</AxFormControl>
 								</Controls>
