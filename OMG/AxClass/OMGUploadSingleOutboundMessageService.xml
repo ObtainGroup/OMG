@@ -16,7 +16,7 @@ public class OMGUploadSingleOutboundMessageService extends SysOperationServiceBa
 				<Source><![CDATA[
     /// <summary>
     /// Creates a new outbound message from the uploaded file, or overwrites the content of an existing one.
-    /// New messages get status Ready. When overwriting, the status of the message is not changed.
+    /// New messages get status Ready and the default system metadata. When overwriting, the status and metadata of the message are not changed.
     /// </summary>
     /// <param name = "_dataContract">Data contract holding the parameters and the file stream</param>
     public void process(OMGUploadSingleOutboundMessageContract _dataContract)
@@ -61,6 +61,9 @@ public class OMGUploadSingleOutboundMessageService extends SysOperationServiceBa
                                                                                   DateTimeUtil::getSystemDateTime(),
                                                                                   _dataContract.parmTargetDirectory(),
                                                                                   _dataContract.parmFilenameType());
+
+            // Add the default system metadata (OMG-DataAreaId, OMG-MessageGUID etc.), which is written to the blob on upload.
+            outboundMessageTable.addMetadata();
 
             info(strFmt("@OMG:OutboundMessageCreated", outboundMessageTable.MessageName));
         }
