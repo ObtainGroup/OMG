@@ -94,6 +94,35 @@ class OMGFeatures
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>removeEmptySegments</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Removes empty elements from a container of path segments, for example the result of str2con('/a//b/', '/')
+    /// </summary>
+    /// <param name = "_segments">The path segments</param>
+    /// <returns>The path segments without empty elements</returns>
+    public static container removeEmptySegments(container _segments)
+    {
+        container   ret;
+        str         segment;
+        int         i;
+
+        for (i = 1; i <= conLen(_segments); i++)
+        {
+            segment = conPeek(_segments, i);
+
+            if (segment)
+            {
+                ret += segment;
+            }
+        }
+
+        return ret;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>getErrorStrSpecific</Name>
 				<Source><![CDATA[
     /// <summary>
