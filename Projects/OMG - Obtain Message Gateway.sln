@@ -1,1 +1,22 @@
-Replace with actual file
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35527.113 d17.12
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FC65038C-1B2F-41E1-A629-BED71D161FFF}") = "OMG (ISV) [Obtain Message Gateway]", "OMG\OMG.rnrproj", "{887237AC-0010-4F8F-9741-4D6D924F7CCA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{887237AC-0010-4F8F-9741-4D6D924F7CCA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{887237AC-0010-4F8F-9741-4D6D924F7CCA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {144D9AC8-C8EC-4EFE-B9C3-C7B0BE361AD7}
+	EndGlobalSection
+EndGlobal
