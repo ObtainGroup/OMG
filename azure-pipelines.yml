@@ -1,0 +1,40 @@
+# OMG pipeline: builds OMG on its own into a deployable package.
+# Build steps live in the shared template in the D365-Build repository.
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+parameters:
+  - name: d365Version
+    displayName: D365FO version to build against
+    type: string
+    default: '10.0.46'
+    values:              # one entry per packages.<version>.config in D365-Build
+      - '10.0.43'
+      - '10.0.44'
+      - '10.0.46'
+
+resources:
+  repositories:
+    - repository: BuildConfig
+      type: github
+      name: ObtainGroup/D365-Build
+      endpoint: github.com_ObtainGroup
+      ref: refs/heads/main
+
+extends:
+  template: xpp-build.yml@BuildConfig
+  parameters:
+    d365Version: ${{ parameters.d365Version }}
+    packageName: OMG
+    repositories:
+      - alias: self          # "self" = the OMG repository (where this file lives)
+        folder: OMG
+        solution: 'Projects\OMG - Obtain Message Gateway.sln'
