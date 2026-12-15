@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>OMGUploadSingleOutboundMessageController</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Controller class for manually uploading a single outbound message, either as a new message or overwriting an existing one
+/// </summary>
+public class OMGUploadSingleOutboundMessageController extends SysOperationServiceController
+{
+    private OMGOutboundMessageTable outboundMessageTable;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Class entry point
+    /// </summary>
+    /// <param name = "_args">The calling arguments. When called from the overwrite menu item the record must be the outbound message to overwrite</param>
+    public static void main(Args _args)
+    {
+        OMGUploadSingleOutboundMessageController    controller;
+        OMGOutboundMessageTable                     outboundMessage;
+
+        if (_args.menuItemName() == menuItemActionStr(OMGUploadSingleOutboundMessageOverwrite))
+        {
+            if (!_args.record() || _args.dataset() != tableNum(OMGOutboundMessageTable))
+            {
+                throw error(Error::missingRecord(funcName()));
+            }
+
+            outboundMessage = _args.record();
+        }
+
+        controller = new OMGUploadSingleOutboundMessageController(outboundMessage);
+        controller.startOperation();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Initializes the controller
+    /// </summary>
+    /// <param name = "_outboundMessageTable">The existing message when overwriting [optional]</param>
+    protected void new(OMGOutboundMessageTable _outboundMessageTable = null)
+    {
+        this.parmOutboundMessageTable(_outboundMessageTable);
+
+        super(classStr(OMGUploadSingleOutboundMessageService),
+              methodStr(OMGUploadSingleOutboundMessageService, process),
+              SysOperationExecutionMode::Synchronous);
+
+        if (_outboundMessageTable)
+        {
+            this.parmDialogCaption("@OMG:OverwriteOutboundMessage");
+        }
+        else
+        {
+            this.parmDialogCaption("@OMG:UploadSingleOutboundMessage");
+        }
+
+        this.showBatchTab(false);
+        this.parmLoadFromSysLastValue(false);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOutboundMessageTable</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the existing message when overwriting
+    /// </summary>
+    /// <param name = "_outboundMessageTable">The existing message [optional]</param>
+    /// <returns>The existing message. Empty when a new message is created</returns>
+    public OMGOutboundMessageTable parmOutboundMessageTable(OMGOutboundMessageTable _outboundMessageTable = outboundMessageTable)
+    {
+        outboundMessageTable = _outboundMessageTable;
+
+        return outboundMessageTable;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>startOperation</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Fills the contract from the existing message when overwriting and starts the operation
+    /// </summary>
+    /// <returns>The result of the operation</returns>
+    public SysOperationStartResult startOperation()
+    {
+        OMGUploadSingleOutboundMessageContract dataContract = this.getDataContractObject() as OMGUploadSingleOutboundMessageContract;
+
+        if (outboundMessageTable)
+        {
+            dataContract.parmMessageGUID(outboundMessageTable.MessageGUID);
+            dataContract.parmMessageTypeId(outboundMessageTable.MessageTypeId);
+            dataContract.parmMessageName(outboundMessageTable.MessageName);
+            dataContract.parmBase64Encode(outboundMessageTable.Base64Encoded);
+            dataContract.parmTargetDirectory(outboundMessageTable.TargetDirectory);
+            dataContract.parmFilenameType(outboundMessageTable.FilenameType);
+            dataContract.parmCodePage(OMGMessageTypeTable::getOutboundCodePage(outboundMessageTable.MessageTypeId));
+        }
+
+        return super();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

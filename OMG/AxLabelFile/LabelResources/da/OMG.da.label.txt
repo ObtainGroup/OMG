@@ -122,12 +122,14 @@ OMGOutboundMessageTableDevDoc=This table holds formatted messages that are to be
  ;{locked}
 OMGUser=Obtain Message Gateway bruger
 Outbound=Udgående
+OutboundMessageCreated=Besked %1 blev oprettet i den udgående besked tabel
 OutboundMessageDetails=OMG udgående besked detaljer
 OutboundMessages=Udgående beskeder
 OutboundMessageTransportClass=Udgående besked transport klasse
 OutboundTransportClassDoesNotExist=Den udgående besked transport klasse '%1' findes ikke
 OverwriteImportDefinition=Overskriv import definition
 OverwriteMessage=Overskriv besked
+OverwriteOutboundMessage=Overskriv udgående besked
 PendingAcknowledgement=Afventer kvittering
 PostImportAction=Handling efter import
 ProcessedMessagesInfo=%1 beskeder blev behandlet. Behandlingstiden var %2 sekunder
@@ -176,6 +178,7 @@ Upload=Upload
  ;{locked}
 UploadCancelled=Upload annuleret
 UploadFilesToAzureFileShare=Upload filer til Azure fil-share
+UploadSingleOutboundMessage=Upload enkelt udgående besked
 UploadToAzureContainer=Upload til Azure container
 ValidatingParametersFor=Validerer parametre for %1
 ValidatingParametersForMsgType=Validerer parametre for beskedtype %1

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>OMGMessageHelper</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Shared logic for converting messages between file streams and message content.
+/// Used by the manual upload and download features for both inbound and outbound messages.
+/// </summary>
+public final class OMGMessageHelper
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getEncoding</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the text encoding for a code page
+    /// </summary>
+    /// <param name = "_codePage">The code page, for example 65001 for UTF-8</param>
+    /// <returns>The text encoding</returns>
+    public static System.Text.Encoding getEncoding(OMGCodePage _codePage)
+    {
+        return System.Text.Encoding::GetEncoding(str2Int(_codePage));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>streamToMessage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads a file stream into message content
+    /// </summary>
+    /// <param name = "_stream">The file stream</param>
+    /// <param name = "_base64Encode">If Yes, the raw bytes are stored Base64 encoded. If No, the stream is read as text using the code page</param>
+    /// <param name = "_codePage">The code page used to read the stream as text</param>
+    /// <returns>The message content</returns>
+    public static OMGMessage streamToMessage(System.IO.Stream  _stream,
+                                             NoYesId           _base64Encode,
+                                             OMGCodePage       _codePage)
+    {
+        OMGMessage  message;
+
+        if (_stream)
+        {
+            if (_stream.CanSeek)
+            {
+                _stream.Seek(0, System.IO.SeekOrigin::Begin);
+            }
+
+            if (_base64Encode == NoYes::Yes)
+            {
+                using (System.IO.MemoryStream memoryStream = new System.IO.MemoryStream())
+                {
+                    _stream.CopyTo(memoryStream);
+                    message = System.Convert::ToBase64String(memoryStream.ToArray());
+                }
+            }
+            else
+            {
+                System.Text.Encoding encoding = OMGMessageHelper::getEncoding(_codePage);
+
+                using (System.IO.StreamReader streamReader = new System.IO.StreamReader(_stream, encoding))
+                {
+                    message = streamReader.ReadToEnd();
+                }
+            }
+        }
+
+        return message;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>messageToBytes</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Converts message content to the bytes of the file it represents
+    /// </summary>
+    /// <param name = "_message">The message content</param>
+    /// <param name = "_base64Encoded">If Yes, the content is Base64 decoded to the original bytes as is. If No, the text is encoded using the code page</param>
+    /// <param name = "_codePage">The code page used to encode text content</param>
+    /// <returns>The file bytes</returns>
+    /// <remarks>
+    /// Base64 content is never decoded to text and back, so binary content such as zip files is kept intact.
+    /// </remarks>
+    public static System.Byte[] messageToBytes(OMGMessage    _message,
+                                               NoYesId       _base64Encoded,
+                                               OMGCodePage   _codePage)
+    {
+        System.Byte[]           bytes;
+        System.Text.Encoding    encoding;
+
+        if (_base64Encoded == NoYes::Yes)
+        {
+            bytes       = System.Convert::FromBase64String(_message);
+        }
+        else
+        {
+            encoding    = OMGMessageHelper::getEncoding(_codePage);
+            bytes       = encoding.GetBytes(_message);
+        }
+
+        return bytes;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendMessageToUser</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sends message content to the user's browser as a file download
+    /// </summary>
+    /// <param name = "_message">The message content</param>
+    /// <param name = "_base64Encoded">Is the content Base64 encoded</param>
+    /// <param name = "_codePage">The code page used to encode text content</param>
+    /// <param name = "_fileName">The name of the downloaded file</param>
+    public static void sendMessageToUser(OMGMessage    _message,
+                                         NoYesId       _base64Encoded,
+                                         OMGCodePage   _codePage,
+                                         Filename      _fileName)
+    {
+        System.Byte[] bytes = OMGMessageHelper::messageToBytes(_message, _base64Encoded, _codePage);
+
+        using (System.IO.MemoryStream memoryStream = new System.IO.MemoryStream(bytes))
+        {
+            File::SendFileToUser(memoryStream, _fileName);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ensureFileExtension</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a file extension to a file name unless the file name already ends with it
+    /// </summary>
+    /// <param name = "_fileName">The file name</param>
+    /// <param name = "_filenameType">The file extension, with or without a leading '.'</param>
+    /// <returns>The file name with the extension</returns>
+    public static Filename ensureFileExtension(Filename      _fileName,
+                                               FilenameType  _filenameType)
+    {
+        Filename        fileName        = _fileName;
+        FilenameType    filenameType    = _filenameType;
+        int             extensionLength;
+        int             fileNameLength;
+
+        if (filenameType)
+        {
+            if (!strScan(filenameType, '.', 1, 1))
+            {
+                filenameType = '.' + filenameType;
+            }
+
+            extensionLength = strLen(filenameType);
+            fileNameLength  = strLen(fileName);
+
+            if (fileNameLength < extensionLength
+                || strLwr(subStr(fileName, fileNameLength - extensionLength + 1, extensionLength)) != strLwr(filenameType))
+            {
+                fileName += filenameType;
+            }
+        }
+
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>splitFileName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Splits a file name into the name without extension and the extension
+    /// </summary>
+    /// <param name = "_fileName">The file name, for example 'order.xml'</param>
+    /// <returns>A container with the name without extension and the extension including the leading '.', for example ['order', '.xml']</returns>
+    public static container splitFileName(Filename _fileName)
+    {
+        str nameWithoutExtension    = System.IO.Path::GetFileNameWithoutExtension(_fileName);
+        str extension               = System.IO.Path::GetExtension(_fileName);
+
+        return [nameWithoutExtension, extension];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

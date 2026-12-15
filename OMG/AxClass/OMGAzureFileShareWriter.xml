@@ -27,7 +27,7 @@ class OMGAzureFileShareWriter extends OMGAzureFileShare
     /// </summary>
     /// <param name = "_stream">The stream to write</param>
     /// <param name = "_filename">The name of the file to create from the stream</param>
-    /// <param name = "_targetDirectory">The directory to write the file in</param>
+    /// <param name = "_targetDirectory">The directory to write the file in, relative to the target directory of the message type. May be nested, for example 'a/b/c'</param>
     /// <param name = "_outboundMessageTable">The outbound message table</param>
     /// <returns>True if the file was written to the target</returns>
     public boolean writeFile(System.IO.Stream           _stream,
@@ -41,24 +41,22 @@ class OMGAzureFileShareWriter extends OMGAzureFileShare
         str                     targetDirectory = dataContract.parmTargetDirectory();
         boolean                 ret = true;
         ;
-        
+
         if (_targetDirectory)
         {
             targetDirectory    = dataContract.parmTargetDirectory() + '/' + _targetDirectory;
         }
 
-        
-        targetDirectory = OMGFeatures::removeFirstChar(targetDirectory, '/');
-        container   myCont = str2con(targetDirectory, '/');
-        myCont = conDel(myCont, 1, 1);
-        targetDirectory = con2Str(myCont, '/');
+        // The target directory of the message type starts with the share name, for example '/myshare/export'.
+        // Remove empty segments (from leading, trailing or double slashes) and the share name to get the directory path.
+        container   segments = OMGFeatures::removeEmptySegments(str2con(targetDirectory, '/', false));
+        segments = conDel(segments, 1, 1);
 
         if (share.Exists(CancellationToken::None))
         {
-            targetDirectoryClient = share.GetDirectoryClient(targetDirectory);
-            targetDirectoryClient.CreateIfNotExists(null, null, null, CancellationToken::None);
+            targetDirectoryClient = this.createDirectories(share, segments);
 
-            if (targetDirectoryClient.Exists(CancellationToken::None))
+            if (OMGFeatures::checkFileShareDirectoryExists(targetDirectoryClient))
             {
                 fileClient = targetDirectoryClient.GetFileClient(_filename);
                 
@@ -82,6 +80,34 @@ class OMGAzureFileShareWriter extends OMGAzureFileShare
         }
 
         return ret;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>createDirectories</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Creates each level of a directory path on the file share, if it does not exist
+    /// </summary>
+    /// <param name = "_share">The file share</param>
+    /// <param name = "_segments">The directory path split into its levels, for example ['a', 'b', 'c'] for 'a/b/c'</param>
+    /// <returns>The client of the deepest directory. The root directory if the path is empty</returns>
+    private ShareDirectoryClient createDirectories(ShareClient _share, container _segments)
+    {
+        ShareDirectoryClient    directoryClient = _share.GetRootDirectoryClient();
+        str                     directoryPath;
+        int                     i;
+
+        // Azure only creates the last level of a path, so each parent must be created first
+        for (i = 1; i <= conLen(_segments); i++)
+        {
+            directoryPath   = directoryPath ? directoryPath + '/' + conPeek(_segments, i) : conPeek(_segments, i);
+            directoryClient = _share.GetDirectoryClient(directoryPath);
+            directoryClient.CreateIfNotExists(null, null, null, CancellationToken::None);
+        }
+
+        return directoryClient;
     }
 
 ]]></Source>

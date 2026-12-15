@@ -103,17 +103,38 @@ class OMGAzureContainerWriter
     /// </summary>
     /// <param name = "_stream">The file as a stream</param>
     /// <param name = "_fileName">The file name</param>
-    /// <param name = "_targetContainer">The target container to write the file to</param>
+    /// <param name = "_targetContainer">The target container to write the file to. May include a folder path, for example 'container/folder/subfolder'</param>
     /// <param name = "_outboundMessageTable">The outbound message table</param>
     public void writeStorageContainer(System.IO.Stream          _stream,
                                       str                       _fileName,
                                       OMGAzureTargetContainer   _targetContainer,
                                       OMGOutboundMessageTable   _outboundMessageTable)
     {
-        BlobServiceClient           blobServiceClient       = new BlobServiceClient(this.parmConnectionStr());
-        BlobContainerClient         blobContainerClient     = blobServiceClient.GetBlobContainerClient(_targetContainer);        
-        BlobClient                  blobClient              = blobContainerClient.GetBlobClient(_fileName);
+        str                         containerPath           = OMGFeatures::removeFirstChar(_targetContainer, '/');
+        int                         slashPos                = strScan(containerPath, '/', 1, strLen(containerPath));
+        str                         containerName           = containerPath;
+        str                         blobName                = _fileName;
         ;
+
+        // The container client only takes the container name. Any folder path after the container
+        // must be part of the blob name, otherwise the SDK drops it and the file lands in the container root.
+        if (slashPos)
+        {
+            containerName   = subStr(containerPath, 1, slashPos - 1);
+            str folderPath  = subStr(containerPath, slashPos + 1, strLen(containerPath) - slashPos);
+
+            // Remove empty segments, for example from 'container//folder/' or a target directory starting with '/'
+            folderPath      = con2Str(OMGFeatures::removeEmptySegments(str2con(folderPath, '/', false)), '/');
+
+            if (folderPath)
+            {
+                blobName    = folderPath + '/' + _fileName;
+            }
+        }
+
+        BlobServiceClient           blobServiceClient       = new BlobServiceClient(this.parmConnectionStr());
+        BlobContainerClient         blobContainerClient     = blobServiceClient.GetBlobContainerClient(containerName);
+        BlobClient                  blobClient              = blobContainerClient.GetBlobClient(blobName);
         
         System.Object object = OMGOutboundMessageTable::buildFileMetadata(_outboundMessageTable);
                  

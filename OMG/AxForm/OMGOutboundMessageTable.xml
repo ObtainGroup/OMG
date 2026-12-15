@@ -13,8 +13,62 @@ public class OMGOutboundMessageTable extends FormRun
 ]]></Source>
 			</Method>
 		</Methods>
-		<DataSources xmlns="" />
-		<DataControls xmlns="" />
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>OMGOutboundMessageMetadata</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Only user-defined metadata can be edited or deleted. System metadata (e.g. OMG-MessageGUID) is read-only.
+        /// Users with view access only (e.g. the OMGUser role) cannot edit metadata at all, as enforced by security.
+        /// </summary>
+        /// <returns>The result of the super call</returns>
+        public int active()
+        {
+            int     ret;
+            boolean isUserDefined;
+
+            ret = super();
+
+            isUserDefined = OMGOutboundMessageMetadata.IsSystem == NoYes::No;
+
+            OMGOutboundMessageMetadata_ds.allowEdit(isUserDefined);
+            OMGOutboundMessageMetadata_ds.allowDelete(isUserDefined);
+
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="">
+			<Control>
+				<Name>Download</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        /// Downloads the selected outbound message
+        /// </summary>
+        public void clicked()
+        {
+            super();
+
+            OMGFeatures::downloadOutboundMessage(OMGOutboundMessageTable);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
 		<Members xmlns="" />
 	</SourceCode>
 	<DataSources>
@@ -91,6 +145,9 @@ public class OMGOutboundMessageTable extends FormRun
 					<DataField>DataAreaId</DataField>
 				</AxFormDataSourceField>
 				<AxFormDataSourceField>
+					<DataField>IsSystem</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
 					<DataField>MessageGUID</DataField>
 				</AxFormDataSourceField>
 				<AxFormDataSourceField>
@@ -135,6 +192,50 @@ public class OMGOutboundMessageTable extends FormRun
 						<FormControlExtension
 							i:nil="true" />
 						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormMenuButtonControl">
+								<Name>Upload</Name>
+								<Type>MenuButton</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormMenuFunctionButtonControl">
+										<Name>OMGUploadSingleOutboundMessageNew</Name>
+										<Type>MenuFunctionButton</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<AutoRefreshData>Yes</AutoRefreshData>
+										<DataSource>OMGOutboundMessageTable</DataSource>
+										<MenuItemName>OMGUploadSingleOutboundMessageNew</MenuItemName>
+										<MenuItemType>Action</MenuItemType>
+										<MultiSelect>No</MultiSelect>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormMenuFunctionButtonControl">
+										<Name>OMGUploadSingleOutboundMessageOverwrite</Name>
+										<Type>MenuFunctionButton</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<AutoRefreshData>Yes</AutoRefreshData>
+										<DataSource>OMGOutboundMessageTable</DataSource>
+										<MenuItemName>OMGUploadSingleOutboundMessageOverwrite</MenuItemName>
+										<MenuItemType>Action</MenuItemType>
+										<MultiSelect>No</MultiSelect>
+										<NeedsRecord>Yes</NeedsRecord>
+									</AxFormControl>
+								</Controls>
+								<Text>@OMG:Upload</Text>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonControl">
+								<Name>Download</Name>
+								<Type>Button</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<NeedsRecord>Yes</NeedsRecord>
+								<Text>@ApplicationFoundation:DocuFileSaveDownload</Text>
+							</AxFormControl>
 							<AxFormControl xmlns=""
 								i:type="AxFormMenuFunctionButtonControl">
 								<Name>OMGOutboundMessageProcessController</Name>
@@ -343,6 +444,49 @@ public class OMGOutboundMessageTable extends FormRun
 							i:nil="true" />
 						<Controls>
 							<AxFormControl xmlns=""
+								i:type="AxFormActionPaneControl">
+								<Name>MetadataActionPane</Name>
+								<Type>ActionPane</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Controls>
+									<AxFormControl xmlns=""
+										i:type="AxFormButtonGroupControl">
+										<Name>MetadataButtonGroup</Name>
+										<Type>ButtonGroup</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<Controls>
+											<AxFormControl xmlns=""
+												i:type="AxFormCommandButtonControl">
+												<Name>MetadataNew</Name>
+												<Type>CommandButton</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<ButtonDisplay>TextWithImageLeft</ButtonDisplay>
+												<Command>New</Command>
+												<NormalImage>New</NormalImage>
+											</AxFormControl>
+											<AxFormControl xmlns=""
+												i:type="AxFormCommandButtonControl">
+												<Name>MetadataDelete</Name>
+												<Type>CommandButton</Type>
+												<FormControlExtension
+													i:nil="true" />
+												<ButtonDisplay>TextWithImageLeft</ButtonDisplay>
+												<Command>DeleteRecord</Command>
+												<NeedsRecord>Yes</NeedsRecord>
+												<NormalImage>Delete</NormalImage>
+											</AxFormControl>
+										</Controls>
+										<ArrangeMethod>HorizontalLeft</ArrangeMethod>
+										<DataSource>OMGOutboundMessageMetadata</DataSource>
+									</AxFormControl>
+								</Controls>
+								<DataSource>OMGOutboundMessageMetadata</DataSource>
+								<Style>Strip</Style>
+							</AxFormControl>
+							<AxFormControl xmlns=""
 								i:type="AxFormGridControl">
 								<Name>MetadataGrid</Name>
 								<Type>Grid</Type>
@@ -365,6 +509,15 @@ public class OMGOutboundMessageTable extends FormRun
 										<FormControlExtension
 											i:nil="true" />
 										<DataField>MetadataValue</DataField>
+										<DataSource>OMGOutboundMessageMetadata</DataSource>
+									</AxFormControl>
+									<AxFormControl xmlns=""
+										i:type="AxFormCheckBoxControl">
+										<Name>OMGOutboundMessageMetadata_IsSystem</Name>
+										<Type>CheckBox</Type>
+										<FormControlExtension
+											i:nil="true" />
+										<DataField>IsSystem</DataField>
 										<DataSource>OMGOutboundMessageMetadata</DataSource>
 									</AxFormControl>
 								</Controls>
