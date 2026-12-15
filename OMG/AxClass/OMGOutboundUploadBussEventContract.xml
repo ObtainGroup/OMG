@@ -7,15 +7,23 @@
 /// Carries message identifiers, metadata and the target of an outbound document upload.
 /// </summary>
 [DataContract]
-public final class OMGOutboundUploadBussEventContract extends BusinessEventsWorkflowDataContract
+public final class OMGOutboundUploadBussEventContract extends BusinessEventsContract
 {
     private OMGMessageTypeId messageTypeId;
-    private OMGMessageGUID messageGUID;
+    private str messageGUID;
     private DataAreaId dataAreaId;
-    private UtcDateTime CreatedDateTime;
+    private str createdDateTime;
     private str sourceEnvironment;
     private str msgProperties;
     private URL targetUri;
+    private str metadata;
+
+    /// <summary>
+    /// Name of the filter property that carries the system-generated metadata as JSON to the endpoint adapters.
+    /// User-defined metadata is not included; it is already in the message body (OMG_MsgProperties).
+    /// The Service Bus adapter extension expands it into one custom message property per metadata key.
+    /// </summary>
+    public const str MetadataFilterName = 'OMGMetadata';
 
 }
 ]]></Declaration>
@@ -23,7 +31,7 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
 			<Method>
 				<Name>parmMessageTypeId</Name>
 				<Source><![CDATA[
-    [DataMember('MessageTypeId'), BusinessEventsDataMember('MessageTypeId')]
+    [DataMember('OMG_MessageTypeId'), BusinessEventsDataMember('MessageTypeId')]
     public OMGMessageTypeId parmMessageTypeId(OMGMessageTypeId _messageTypeId = messageTypeId)
     {
         messageTypeId = _messageTypeId;
@@ -35,8 +43,13 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
 			<Method>
 				<Name>parmMessageGUID</Name>
 				<Source><![CDATA[
-    [DataMember('MessageGUID'), BusinessEventsDataMember('CorrelationId')]
-    public OMGMessageGUID parmMessageGUID(OMGMessageGUID _messageGUID = messageGUID)
+    /// <summary>
+    /// Gets or sets the message GUID without braces, as in the metadata and the file name.
+    /// </summary>
+    /// <param name = "_messageGUID">The message GUID without braces.</param>
+    /// <returns>The message GUID without braces.</returns>
+    [DataMember('OMG_MessageGUID'), BusinessEventsDataMember('CorrelationId')]
+    public str parmMessageGUID(str _messageGUID = messageGUID)
     {
         messageGUID = _messageGUID;
         return messageGUID;
@@ -47,7 +60,7 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
 			<Method>
 				<Name>parmDataAreaId</Name>
 				<Source><![CDATA[
-    [DataMember('DataAreaId')]
+    [DataMember('OMG_DataAreaId')]
     public DataAreaId parmDataAreaId(DataAreaId _dataAreaId = dataAreaId)
     {
         dataAreaId = _dataAreaId;
@@ -59,8 +72,14 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
 			<Method>
 				<Name>parmCreatedDateTime</Name>
 				<Source><![CDATA[
-    [DataMember('CreatedDateTime'), BusinessEventsDataMember('MessageCreatedDateTime')]
-    public UtcDateTime parmCreatedDateTime(UtcDateTime _createdDateTime = createdDateTime)
+    /// <summary>
+    /// Gets or sets the source date/time of the message as ISO 8601 in UTC (e.g. 2026-12-15T17:11:02Z),
+    /// written identically to the OMG-MessageCreated metadata.
+    /// </summary>
+    /// <param name = "_createdDateTime">The formatted source date/time.</param>
+    /// <returns>The formatted source date/time.</returns>
+    [DataMember('OMG_MessageCreated'), BusinessEventsDataMember('MessageCreatedDateTime')]
+    public str parmCreatedDateTime(str _createdDateTime = createdDateTime)
     {
         createdDateTime = _createdDateTime;
         return createdDateTime;
@@ -71,7 +90,7 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
 			<Method>
 				<Name>parmSourceEnvironment</Name>
 				<Source><![CDATA[
-    [DataMember('SourceEnvironment'), BusinessEventsDataMember('MessageSourceEnvironment')]                               
+    [DataMember('OMG_SourceEnvironment'), BusinessEventsDataMember('MessageSourceEnvironment')]                               
     public str parmSourceEnvironment(str _sourceEnvironment = sourceEnvironment)
     {
         sourceEnvironment = _sourceEnvironment;
@@ -83,11 +102,32 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
 			<Method>
 				<Name>parmMsgProperties</Name>
 				<Source><![CDATA[
-    [DataMember('MsgProperties'), BusinessEventsDataMember('MessageProperties')]
+    [DataMember('OMG_MsgProperties'), BusinessEventsDataMember('MessageProperties')]
     public str parmMsgProperties(str _msgProperties = msgProperties)
     {
         msgProperties = _msgProperties;
         return msgProperties;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMetadata</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets or sets the system-generated metadata of the message as JSON.
+    /// </summary>
+    /// <remarks>
+    /// Not a data member, so it is not part of the message body. It only travels as a filter property
+    /// and is expanded into custom Service Bus message properties by <c>OMGBusinessEventsServiceBusAdapter_Extension</c>.
+    /// </remarks>
+    /// <param name = "_metadata">The metadata JSON.</param>
+    /// <returns>The metadata JSON.</returns>
+    [BusinessEventsFilterDataMember('OMGMetadata')]
+    public str parmMetadata(str _metadata = metadata)
+    {
+        metadata = _metadata;
+        return metadata;
     }
 
 ]]></Source>
@@ -100,7 +140,7 @@ public final class OMGOutboundUploadBussEventContract extends BusinessEventsWork
     /// </summary>
     /// <param name = "_targetUri">The blob URI.</param>
     /// <returns>The blob URI.</returns>
-    [DataMember('TargetUri'), BusinessEventsDataMember("@OMG:TargetUriDescr")]
+    [DataMember('OMG_TargetUri'), BusinessEventsDataMember("@OMG:TargetUriDescr")]
     public URL parmTargetUri(URL _targetUri = targetUri)
     {
         targetUri = _targetUri;

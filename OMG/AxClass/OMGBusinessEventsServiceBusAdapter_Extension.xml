@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>OMGBusinessEventsServiceBusAdapter_Extension</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+using Newtonsoft.Json.Linq;
+
+/// <summary>
+/// Promotes the system-generated metadata (OMG-*) of the OMG upload business event to custom properties
+/// on the Service Bus message, so topic subscriptions can filter on them without reading the body.
+/// </summary>
+/// <remarks>
+/// Applies to both Service Bus queue and topic endpoints, and to the Dataverse path that builds
+/// its Service Bus properties through <c>addProperties</c>.
+/// </remarks>
+[ExtensionOf(classStr(BusinessEventsServiceBusAdapter))]
+final class OMGBusinessEventsServiceBusAdapter_Extension
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>addProperties</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds the standard properties, then expands the OMG metadata filter property into
+    /// one custom property per metadata key.
+    /// </summary>
+    /// <param name = "_message">The Service Bus message to add properties to.</param>
+    /// <param name = "_context">The payload context to get properties from.</param>
+    protected void addProperties(Microsoft.ServiceBus.Messaging.BrokeredMessage _message, BusinessEventsEndpointPayloadContext _context)
+    {
+        next addProperties(_message, _context);
+
+        if (_context is BusinessEventsCommitLogPayloadContext)
+        {
+            BusinessEventsCommitLogPayloadContext commitLogPayloadContext = _context as BusinessEventsCommitLogPayloadContext;
+
+            if (commitLogPayloadContext.parmBusinessEventId() == classStr(OMGOutboundUploadBussEvent))
+            {
+                this.omgAddMetadataProperties(_message,commitLogPayloadContext.parmSerializedFilterProperties());
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>omgParseJsonObject</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Parses a JSON object and keeps every value exactly as written.
+    /// </summary>
+    /// <remarks>
+    /// <c>JObject::Parse</c> turns ISO date strings (such as OMG-MessageCreated) into DateTime values, which
+    /// <c>ToString</c> then formats in the server culture; disabling date parsing keeps the original text.
+    /// </remarks>
+    /// <param name = "_json">The JSON object as text.</param>
+    /// <returns>The parsed JSON object.</returns>
+    private JObject omgParseJsonObject(str _json)
+    {
+        System.IO.StringReader stringReader = new System.IO.StringReader(_json);
+        Newtonsoft.Json.JsonTextReader jsonReader = new Newtonsoft.Json.JsonTextReader(stringReader);
+
+        jsonReader.DateParseHandling = Newtonsoft.Json.DateParseHandling::None;
+
+        return JObject::Load(jsonReader);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>omgAddMetadataProperties</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Replaces the metadata JSON property on the message with one property per metadata key.
+    /// Keys that already exist on the message (such as the standard BusinessEventId or LegalEntity) are not overwritten.
+    /// </summary>
+    /// <param name = "_message">The Service Bus message to add properties to.</param>
+    /// <param name = "_serializedFilterProperties">The serialized filter properties of the business event.</param>
+    private void omgAddMetadataProperties(Microsoft.ServiceBus.Messaging.BrokeredMessage _message, str _serializedFilterProperties)
+    {
+        str filterName = OMGOutboundUploadBussEventContract::MetadataFilterName;
+
+        if (!_serializedFilterProperties)
+        {
+            return;
+        }
+
+        try
+        {
+            var propertyBag = _message.Properties;
+
+            JObject filterProperties = this.omgParseJsonObject(_serializedFilterProperties);
+            JToken metadataToken = filterProperties.GetValue(filterName);
+            str metadataJson = metadataToken != null ? metadataToken.ToString() : '';
+
+            // Do not send the raw JSON as one large property; it is expanded into one property per key below.
+            if (propertyBag.ContainsKey(filterName))
+            {
+                propertyBag.Remove(filterName);
+            }
+
+            if (!metadataJson)
+            {
+                return;
+            }
+
+            JObject metadata = this.omgParseJsonObject(metadataJson);
+            System.Collections.IEnumerable metadataProperties = metadata.Properties();
+            System.Collections.IEnumerator enumerator = metadataProperties.GetEnumerator();
+
+            while (enumerator.MoveNext())
+            {
+                JProperty metadataProperty = enumerator.Current;
+                // Same naming as the blob metadata (OMG-DataAreaId becomes OMG_DataAreaId), which also
+                // keeps the names usable in subscription SQL filters without square brackets.
+                str key = OMGOutboundMessageTable::toStorageMetadataKey(metadataProperty.Name);
+
+                if (key && !propertyBag.ContainsKey(key))
+                {
+                    JToken valueToken = metadataProperty.Value;
+                    str value = valueToken != null ? valueToken.ToString() : '';
+
+                    propertyBag.Add(key, value);
+                }
+            }
+        }
+        catch (Exception::CLRError)
+        {
+            // Malformed metadata must not block delivery of the business event; the same values are still in the body.
+            warning(strFmt("@OMG:MetadataToServiceBusPropertiesFailed", AifUtil::getClrErrorMessage()));
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
