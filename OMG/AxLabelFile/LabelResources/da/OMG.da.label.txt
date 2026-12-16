@@ -107,6 +107,7 @@ MessageTypeMissing=Der skal angives en beskedtype
 MessageTypes=Beskedtyper
 MessageUpdated=Beskeden %1 er blevet opdateret
 Metadata=Metadata
+MetadataToServiceBusPropertiesFailed=Beskedens metadata kunne ikke tilføjes som egenskaber på Service Bus-beskeden: %1
 NewLabel0=Label files created on 09/27/2022 15:19:50 for label file Id OMG and language en-US
  ;Label file comment - see above label
 NoAction=Ingen handling

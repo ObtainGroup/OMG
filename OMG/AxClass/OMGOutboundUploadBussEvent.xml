@@ -68,11 +68,12 @@ public class OMGOutboundUploadBussEvent extends BusinessEventsBase
         OMGOutboundUploadBussEventContract contract = new OMGOutboundUploadBussEventContract();
      
         contract.parmMessageTypeId(outboundMessageTable.MessageTypeId);
-        contract.parmMessageGUID(outboundMessageTable.MessageGUID);
+        contract.parmMessageGUID(guid2StrWithoutBraces(outboundMessageTable.MessageGUID));
         contract.parmDataAreaId(outboundMessageTable.SourceCompany);
-        contract.parmCreatedDateTime(outboundMessageTable.SourceDateTime);
+        contract.parmCreatedDateTime(OMGOutboundMessageTable::toIsoUtcString(outboundMessageTable.SourceDateTime));
         contract.parmSourceEnvironment(Microsoft.Dynamics.ApplicationPlatform.Environment.EnvironmentFactory::GetApplicationEnvironment().Infrastructure.HostUrl);
         contract.parmMsgProperties(outboundMessageTable.getMessageProperties());
+        contract.parmMetadata(outboundMessageTable.getMessageProperties(NoYes::Yes));
         contract.parmTargetUri(targetUri);
         
         return contract;

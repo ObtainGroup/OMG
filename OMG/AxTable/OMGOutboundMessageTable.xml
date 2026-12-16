@@ -98,11 +98,13 @@ public class OMGOutboundMessageTable extends common
 				<Name>update</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Checks if the message status changes from error to ready. If so, the errorLog field is cleared
+    /// Checks if the message status changes from error to ready. If so, the errorLog field is cleared.
+    /// Keeps the OMG-MessageCreated metadata in step when the source date/time is changed.
     /// </summary>
     public void update()
     {
         OMGOutboundMessageTable     outboundMessageTable_Orig = this.orig();
+        boolean                     sourceDateTimeChanged = outboundMessageTable_Orig.SourceDateTime != this.SourceDateTime;
         ;
 
         if (outboundMessageTable_Orig.MessageStatus == OMGProcessingStatus::Error   &&
@@ -112,6 +114,74 @@ public class OMGOutboundMessageTable extends common
         }
 
         super();
+
+        if (sourceDateTimeChanged)
+        {
+            this.updateMessageCreatedMetadata();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateMessageCreatedMetadata</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the system metadata OMG-MessageCreated to the current source date/time,
+    /// so the blob metadata and Service Bus properties carry the same timestamp as the message.
+    /// </summary>
+    /// <remarks>
+    /// Only an existing system record is updated; blobs that were already uploaded keep the value they were written with.
+    /// </remarks>
+    private void updateMessageCreatedMetadata()
+    {
+        OMGOutboundMessageMetadata  outboundMessageMetadata;
+        OMGMetadataKey              metadataKey     = OMGOutboundMessageTable::messageCreatedMetadataKey();
+        OMGMetadataValue            metadataValue   = OMGOutboundMessageTable::toIsoUtcString(this.SourceDateTime);
+
+        ttsbegin;
+
+        update_recordset outboundMessageMetadata
+            setting MetadataValue = metadataValue
+            where outboundMessageMetadata.MessageGUID   == this.MessageGUID
+               && outboundMessageMetadata.MetadataKey   == metadataKey
+               && outboundMessageMetadata.IsSystem      == NoYes::Yes;
+
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>messageCreatedMetadataKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gets the key of the system metadata that carries the source date/time of the message.
+    /// </summary>
+    /// <returns>The metadata key.</returns>
+    public static OMGMetadataKey messageCreatedMetadataKey()
+    {
+        return 'OMG-MessageCreated';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>toIsoUtcString</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Formats a date/time as ISO 8601 in UTC with the Z designator, e.g. 2026-12-15T17:11:02Z.
+    /// </summary>
+    /// <remarks>
+    /// Used for the source date/time in the metadata, the blob metadata, the Service Bus properties and the
+    /// business event body, so the timestamp is written identically everywhere.
+    /// </remarks>
+    /// <param name = "_dateTime">The UTC date/time.</param>
+    /// <returns>The formatted date/time.</returns>
+    public static str toIsoUtcString(utcdatetime _dateTime)
+    {
+        // DateTimeUtil::toStr gives ISO 8601 in UTC without a zone designator (2026-12-15T17:11:02).
+        return DateTimeUtil::toStr(_dateTime) + 'Z';
     }
 
 ]]></Source>
@@ -282,7 +352,9 @@ public class OMGOutboundMessageTable extends common
             OMGmetadataMap.insert('OMG-DataAreaId', curExt());
             OMGmetadataMap.insert('OMG-MessageTypeId', this.MessageTypeId);
             OMGmetadataMap.insert('OMG-MessageGUID', guid2StrWithoutBraces(this.MessageGUID));
-            OMGmetadataMap.insert('OMG-MessageCreated', DateTimeUtil::toStr(this.CreatedDateTime));
+            // Use the source date/time, the same timestamp as the message, the event body and the file name (%5),
+            // so it stays identical end to end; CreatedDateTime is only when the record was inserted.
+            OMGmetadataMap.insert(OMGOutboundMessageTable::messageCreatedMetadataKey(), OMGOutboundMessageTable::toIsoUtcString(this.SourceDateTime));
             OMGmetadataMap.insert('OMG-SourceEnvironment', Microsoft.Dynamics.ApplicationPlatform.Environment.EnvironmentFactory::GetApplicationEnvironment().Infrastructure.HostUrl);
 
             mapEnumerator = OMGmetadataMap.getEnumerator();
@@ -311,7 +383,12 @@ public class OMGOutboundMessageTable extends common
 			<Method>
 				<Name>getMessageProperties</Name>
 				<Source><![CDATA[
-    public str getMessageProperties()
+    /// <summary>
+    /// Gets the metadata of the outbound message as a JSON object of key/value pairs.
+    /// </summary>
+    /// <param name = "_isSystem">Yes to return only the system-generated metadata (OMG-*); by default only user-defined metadata is returned.</param>
+    /// <returns>The metadata as JSON, or an empty string if the message has no matching metadata.</returns>
+    public str getMessageProperties(NoYes _isSystem = NoYes::No)
     {
         OMGOutboundMessageMetadata                                              outboundMessageMetadata;
         System.Collections.Generic.Dictionary<System.String, System.String>     userDefinedMetadata;
@@ -320,7 +397,7 @@ public class OMGOutboundMessageTable extends common
 
         while select outboundMessageMetadata
             where outboundMessageMetadata.messageGUID == this.MessageGUID
-               && outboundMessageMetadata.IsSystem == NoYes::No
+               && outboundMessageMetadata.IsSystem == _isSystem
         {
             if (!userDefinedMetadata)
             {
